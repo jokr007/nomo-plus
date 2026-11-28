@@ -1,0 +1,380 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPlatform(p) {
+      return p is string && p in ['YOUTUBE', 'TIKTOK', 'INSTAGRAM', 'FACEBOOK', 'X', 'SNAPCHAT'];
+    }
+
+    function isValidGoalType(g) {
+      return g is string && g in ['VIEWS', 'FOLLOWERS', 'SUBSCRIBERS', 'WATCH_TIME', 'LIKES'];
+    }
+
+    function isValidCampaignStatus(s) {
+      return s is string && s in ['ACTIVE', 'PAUSED', 'COMPLETED'];
+    }
+
+    function isValidUserPointsWallet(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.pointsBalance is int && data.pointsBalance >= 0 && data.pointsBalance <= 100000000 &&
+             data.totalPointsEarned is int && data.totalPointsEarned >= 0 && data.totalPointsEarned <= 100000000 &&
+             data.totalPointsSpent is int && data.totalPointsSpent >= 0 && data.totalPointsSpent <= 100000000 &&
+             data.videosWatchedCount is int && data.videosWatchedCount >= 0 && data.videosWatchedCount <= 10000000 &&
+             data.channelsFollowedCount is int && data.channelsFollowedCount >= 0 && data.channelsFollowedCount <= 10000000 &&
+             (!('likesGivenCount' in data) || (data.likesGivenCount is int && data.likesGivenCount >= 0 && data.likesGivenCount <= 10000000)) &&
+             (!('humanVerifiedCount' in data) || (data.humanVerifiedCount is int && data.humanVerifiedCount >= 0 && data.humanVerifiedCount <= 10000000)) &&
+             (!('antiBotShieldActive' in data) || data.antiBotShieldActive is bool) &&
+             (!('gradualDeliveryActive' in data) || data.gradualDeliveryActive is bool) &&
+             (!('accountLockActive' in data) || data.accountLockActive is bool) &&
+             (!('referralCode' in data) || (data.referralCode is string && data.referralCode.size() >= 4 && data.referralCode.size() <= 24)) &&
+             (!('referredByCode' in data) || (data.referredByCode is string && data.referredByCode.size() >= 4 && data.referredByCode.size() <= 24)) &&
+             (!('referralsCount' in data) || (data.referralsCount is int && data.referralsCount >= 0 && data.referralsCount <= 1000000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTaskType(t) {
+      return t is string && t in ['WATCH_VIDEO', 'FOLLOW_CHANNEL', 'LIKE_CONTENT'];
+    }
+
+    function isValidPublicCampaign(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 80 &&
+             isValidPlatform(data.platform) &&
+             isValidTaskType(data.taskType) &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.targetUrl is string && data.targetUrl.size() >= 3 && data.targetUrl.size() <= 300 &&
+             data.rewardPoints is int && data.rewardPoints >= 10 && data.rewardPoints <= 5000 &&
+             data.targetCount is int && data.targetCount >= 1 && data.targetCount <= 1000000 &&
+             data.currentCount is int && data.currentCount >= 0 && data.currentCount <= 1000000 &&
+             isValidCampaignStatus(data.status) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCompletedTask(data, campaignId) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.campaignId is string && data.campaignId == campaignId &&
+             isValidPlatform(data.platform) &&
+             isValidTaskType(data.taskType) &&
+             data.rewardPoints is int && data.rewardPoints >= 1 && data.rewardPoints <= 5000 &&
+             data.completedAt is timestamp && data.completedAt <= request.time;
+    }
+
+    function isValidGrowthCampaign(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidPlatform(data.platform) &&
+             isValidGoalType(data.goalType) &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.targetUrl is string && data.targetUrl.size() >= 3 && data.targetUrl.size() <= 300 &&
+             data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+             data.targetCount is int && data.targetCount >= 10 && data.targetCount <= 1000000 &&
+             data.currentCount is int && data.currentCount >= 0 && data.currentCount <= 1000000 &&
+             data.boostPointsAllocated is int && data.boostPointsAllocated >= 0 && data.boostPointsAllocated <= 1000000 &&
+             isValidCampaignStatus(data.status) &&
+             (!('hashtags' in data) || (data.hashtags is string && data.hashtags.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSocialChannel(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidPlatform(data.platform) &&
+             data.channelName is string && data.channelName.size() >= 2 && data.channelName.size() <= 100 &&
+             data.handleOrUrl is string && data.handleOrUrl.size() >= 2 && data.handleOrUrl.size() <= 300 &&
+             data.followersCount is int && data.followersCount >= 0 && data.followersCount <= 100000000 &&
+             data.totalViewsCount is int && data.totalViewsCount >= 0 && data.totalViewsCount <= 1000000000 &&
+             data.targetFollowers is int && data.targetFollowers >= 10 && data.targetFollowers <= 100000000 &&
+             data.niche is string && data.niche.size() >= 2 && data.niche.size() <= 60 &&
+             data.optimizationScore is int && data.optimizationScore >= 0 && data.optimizationScore <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBoostActionLog(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidPlatform(data.platform) &&
+             data.actionTitle is string && data.actionTitle.size() >= 2 && data.actionTitle.size() <= 140 &&
+             data.pointsDelta is int && data.pointsDelta >= -100000 && data.pointsDelta <= 100000 &&
+             data.viewsGained is int && data.viewsGained >= 0 && data.viewsGained <= 1000000 &&
+             data.followersGained is int && data.followersGained >= 0 && data.followersGained <= 1000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+             data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 120 &&
+             data.message is string && data.message.size() >= 4 && data.message.size() <= 600 &&
+             data.contactInfo is string && data.contactInfo.size() >= 2 && data.contactInfo.size() <= 120 &&
+             data.status is string && data.status in ['OPEN', 'RESOLVED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // 0. User Points Wallet & Account Protection Document
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'pointsBalance', 'totalPointsEarned', 'totalPointsSpent',
+                         'videosWatchedCount', 'channelsFollowedCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'pointsBalance', 'totalPointsEarned', 'totalPointsSpent',
+                         'videosWatchedCount', 'channelsFollowedCount', 'likesGivenCount',
+                         'humanVerifiedCount', 'antiBotShieldActive', 'gradualDeliveryActive',
+                         'accountLockActive', 'referralCode', 'referredByCode', 'referralsCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserPointsWallet(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserPointsWallet(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'pointsBalance', 'totalPointsEarned', 'totalPointsSpent',
+                         'videosWatchedCount', 'channelsFollowedCount', 'likesGivenCount',
+                         'humanVerifiedCount', 'antiBotShieldActive', 'gradualDeliveryActive',
+                         'accountLockActive', 'referralCode', 'referredByCode', 'referralsCount',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // 1. Growth Campaigns Subcollection
+    match /users/{userId}/campaigns/{campaignId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(campaignId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(campaignId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'platform', 'goalType', 'title', 'targetUrl',
+                         'category', 'targetCount', 'currentCount', 'boostPointsAllocated',
+                         'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'platform', 'goalType', 'title', 'targetUrl',
+                         'category', 'targetCount', 'currentCount', 'boostPointsAllocated',
+                         'status', 'hashtags', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidGrowthCampaign(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(campaignId) &&
+                       isValidGrowthCampaign(incoming()) &&
+                       existing().status != 'COMPLETED' &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Boost / Progress Update
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'currentCount', 'boostPointsAllocated', 'status', 'updatedAt'
+                         ]) ||
+                         // Action 2: Edit Campaign Details
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'targetUrl', 'category', 'targetCount', 'hashtags', 'status', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(campaignId);
+    }
+
+    // 2. Connected Social Channels Subcollection
+    match /users/{userId}/channels/{channelId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(channelId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(channelId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'platform', 'channelName', 'handleOrUrl',
+                         'followersCount', 'totalViewsCount', 'targetFollowers',
+                         'niche', 'optimizationScore', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'platform', 'channelName', 'handleOrUrl',
+                         'followersCount', 'totalViewsCount', 'targetFollowers',
+                         'niche', 'optimizationScore', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSocialChannel(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(channelId) &&
+                       isValidSocialChannel(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'channelName', 'handleOrUrl', 'followersCount', 'totalViewsCount',
+                         'targetFollowers', 'niche', 'optimizationScore', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(channelId);
+    }
+
+    // 3. Boost Action Logs Subcollection (Immutable append-only / delete-allowed history)
+    match /users/{userId}/boost_logs/{logId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(logId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'platform', 'actionTitle', 'pointsDelta',
+                         'viewsGained', 'followersGained', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'platform', 'actionTitle', 'pointsDelta',
+                         'viewsGained', 'followersGained', 'createdAt'
+                       ]) &&
+                       isValidBoostActionLog(incoming());
+
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+    }
+
+    // 4. Support & Account Protection Tickets Subcollection
+    match /users/{userId}/support_tickets/{ticketId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(ticketId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(ticketId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'category', 'subject', 'message',
+                         'contactInfo', 'status', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'category', 'subject', 'message',
+                         'contactInfo', 'status', 'createdAt'
+                       ]) &&
+                       isValidSupportTicket(incoming());
+
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(ticketId);
+    }
+
+    // 5. Immutable Completed Tasks Subcollection (Prevents duplicate farming)
+    match /users/{userId}/completed_tasks/{campaignId} {
+      allow get, list: if isOwner(userId) && isValidId(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(campaignId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'campaignId', 'platform', 'taskType', 'rewardPoints', 'completedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'campaignId', 'platform', 'taskType', 'rewardPoints', 'completedAt'
+                       ]) &&
+                       isValidCompletedTask(incoming(), campaignId);
+
+      allow update, delete: if false;
+    }
+
+    // 6. Public Campaigns Exchange Pool (Visible to all signed-in users; +1 real increment only)
+    match /public_campaigns/{campaignId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(campaignId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().currentCount == 0 &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'ownerName', 'platform', 'taskType', 'title',
+                         'targetUrl', 'rewardPoints', 'targetCount', 'currentCount',
+                         'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'ownerName', 'platform', 'taskType', 'title',
+                         'targetUrl', 'rewardPoints', 'targetCount', 'currentCount',
+                         'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPublicCampaign(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(campaignId) &&
+                       isValidPublicCampaign(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Owner manages their own public campaign
+                         (
+                           request.auth.uid == existing().ownerId &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'targetUrl', 'status', 'targetCount', 'updatedAt'
+                           ])
+                         ) ||
+                         // Any participant completes the task -> exact +1 real increment
+                         (
+                           existing().status == 'ACTIVE' &&
+                           incoming().currentCount == existing().currentCount + 1 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'currentCount', 'status', 'updatedAt'
+                           ]) &&
+                           (
+                             incoming().status == 'ACTIVE' ||
+                             (incoming().currentCount >= existing().targetCount && incoming().status == 'COMPLETED')
+                           )
+                         )
+                       );
+
+      allow delete: if isSignedIn() && request.auth.uid == existing().ownerId;
+    }
+
+    // 7. Referral Codes Registry
+    match /referral_codes/{code} {
+      allow get: if isSignedIn() && isValidId(code);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(code) &&
+                       code.size() >= 4 && code.size() <= 24 &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().code == code &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().keys().hasAll(['ownerId', 'code', 'createdAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'code', 'createdAt']);
+
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,403 @@
+{
+  "entities": {
+    "UserPointsWallet": {
+      "title": "UserPointsWallet",
+      "description": "User point balance, engagement counters (watch, follow, like), and anti-bot account protection settings stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the user matching request.auth.uid"
+        },
+        "pointsBalance": {
+          "type": "integer",
+          "description": "Current available point balance (0..100000000)"
+        },
+        "totalPointsEarned": {
+          "type": "integer",
+          "description": "Lifetime points earned from watching videos, liking posts, and following channels (0..100000000)"
+        },
+        "totalPointsSpent": {
+          "type": "integer",
+          "description": "Lifetime points spent on growth campaigns and boosts (0..100000000)"
+        },
+        "videosWatchedCount": {
+          "type": "integer",
+          "description": "Total number of videos watched to earn points (0..10000000)"
+        },
+        "channelsFollowedCount": {
+          "type": "integer",
+          "description": "Total number of channels followed to earn points (0..10000000)"
+        },
+        "likesGivenCount": {
+          "type": "integer",
+          "description": "Optional count of likes given to earn points (0..10000000)"
+        },
+        "humanVerifiedCount": {
+          "type": "integer",
+          "description": "Optional count of anti-bot human verification checks passed (0..10000000)"
+        },
+        "antiBotShieldActive": {
+          "type": "boolean",
+          "description": "Optional flag indicating anti-bot protection filter is enabled"
+        },
+        "gradualDeliveryActive": {
+          "type": "boolean",
+          "description": "Optional flag indicating gradual delivery is enabled to protect subscriber accounts"
+        },
+        "accountLockActive": {
+          "type": "boolean",
+          "description": "Optional flag indicating zero-password account anti-hijack shield is enabled"
+        },
+        "referralCode": {
+          "type": "string",
+          "description": "Optional unique referral invite code for the user (4-24 chars)"
+        },
+        "referredByCode": {
+          "type": "string",
+          "description": "Optional referral code redeemed by this user once (4-24 chars)"
+        },
+        "referralsCount": {
+          "type": "integer",
+          "description": "Optional count of referred friends (0..1000000)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation/update via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "pointsBalance",
+        "totalPointsEarned",
+        "totalPointsSpent",
+        "videosWatchedCount",
+        "channelsFollowedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GrowthCampaign": {
+      "title": "GrowthCampaign",
+      "description": "A social media or YouTube growth campaign created by a user to boost views, followers, subscribers, watch time, or likes.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the campaign owner matching request.auth.uid"
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["YOUTUBE", "TIKTOK", "INSTAGRAM", "FACEBOOK", "X", "SNAPCHAT"],
+          "description": "Social media platform targeted by the campaign"
+        },
+        "goalType": {
+          "type": "string",
+          "enum": ["VIEWS", "FOLLOWERS", "SUBSCRIBERS", "WATCH_TIME", "LIKES"],
+          "description": "Growth metric targeted by the campaign"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the video, post, or account campaign (2-120 chars)"
+        },
+        "targetUrl": {
+          "type": "string",
+          "description": "Handle or URL of the video or profile (3-300 chars)"
+        },
+        "category": {
+          "type": "string",
+          "description": "Content category (2-60 chars)"
+        },
+        "targetCount": {
+          "type": "integer",
+          "description": "Target views or followers count (10..1000000)"
+        },
+        "currentCount": {
+          "type": "integer",
+          "description": "Current achieved views or followers count (0..1000000)"
+        },
+        "boostPointsAllocated": {
+          "type": "integer",
+          "description": "Growth boost points allocated to this campaign (0..1000000)"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "PAUSED", "COMPLETED"],
+          "description": "Lifecycle status of the campaign; COMPLETED is terminal"
+        },
+        "hashtags": {
+          "type": "string",
+          "description": "Optional optimized hashtags string (<= 300 chars)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation/update via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "platform",
+        "goalType",
+        "title",
+        "targetUrl",
+        "category",
+        "targetCount",
+        "currentCount",
+        "boostPointsAllocated",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SocialChannel": {
+      "title": "SocialChannel",
+      "description": "A connected social media or YouTube channel tracked by the creator for follower and view growth.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the channel owner matching request.auth.uid"
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["YOUTUBE", "TIKTOK", "INSTAGRAM", "FACEBOOK", "X", "SNAPCHAT"],
+          "description": "Social media platform of the channel"
+        },
+        "channelName": {
+          "type": "string",
+          "description": "Display name of the channel or account (2-100 chars)"
+        },
+        "handleOrUrl": {
+          "type": "string",
+          "description": "Handle (@username) or URL of the channel (2-300 chars)"
+        },
+        "followersCount": {
+          "type": "integer",
+          "description": "Current followers or subscribers count (0..100000000)"
+        },
+        "totalViewsCount": {
+          "type": "integer",
+          "description": "Total accumulated views across the channel (0..1000000000)"
+        },
+        "targetFollowers": {
+          "type": "integer",
+          "description": "Milestone follower/subscriber goal (10..100000000)"
+        },
+        "niche": {
+          "type": "string",
+          "description": "Content niche/category of the channel (2-60 chars)"
+        },
+        "optimizationScore": {
+          "type": "integer",
+          "description": "Profile & SEO optimization score (0..100)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation/update via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "platform",
+        "channelName",
+        "handleOrUrl",
+        "followersCount",
+        "totalViewsCount",
+        "targetFollowers",
+        "niche",
+        "optimizationScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BoostActionLog": {
+      "title": "BoostActionLog",
+      "description": "Audit log of growth boost actions, cross-promotions, and optimization rewards earned or spent by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the user matching request.auth.uid"
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["YOUTUBE", "TIKTOK", "INSTAGRAM", "FACEBOOK", "X", "SNAPCHAT"],
+          "description": "Platform associated with the boost action"
+        },
+        "actionTitle": {
+          "type": "string",
+          "description": "Description of the growth action performed (2-140 chars)"
+        },
+        "pointsDelta": {
+          "type": "integer",
+          "description": "Boost points earned (+) or spent (-) (-100000..100000)"
+        },
+        "viewsGained": {
+          "type": "integer",
+          "description": "Estimated or recorded views gained from this action (0..1000000)"
+        },
+        "followersGained": {
+          "type": "integer",
+          "description": "Estimated or recorded followers gained from this action (0..1000000)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "platform",
+        "actionTitle",
+        "pointsDelta",
+        "viewsGained",
+        "followersGained",
+        "createdAt"
+      ]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "A user support, account protection, or billing inquiry ticket submitted from the Contact & App Essentials hub.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the user matching request.auth.uid"
+        },
+        "category": {
+          "type": "string",
+          "description": "Ticket category (2-60 chars)"
+        },
+        "subject": {
+          "type": "string",
+          "description": "Ticket subject (2-120 chars)"
+        },
+        "message": {
+          "type": "string",
+          "description": "Ticket detailed message (4-600 chars)"
+        },
+        "contactInfo": {
+          "type": "string",
+          "description": "Reply email or phone/Telegram handle (2-120 chars)"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "RESOLVED"],
+          "description": "Ticket resolution status"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "category",
+        "subject",
+        "message",
+        "contactInfo",
+        "status",
+        "createdAt"
+      ]
+    },
+    "PublicCampaign": {
+      "title": "PublicCampaign",
+      "description": "Shared public exchange campaign visible to all signed-in participants so real users can watch videos, subscribe/follow, and like to earn points while incrementing currentCount by +1.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "platform": { "type": "string", "enum": ["YOUTUBE", "TIKTOK", "INSTAGRAM", "FACEBOOK", "X", "SNAPCHAT"] },
+        "taskType": { "type": "string", "enum": ["WATCH_VIDEO", "FOLLOW_CHANNEL", "LIKE_CONTENT"] },
+        "title": { "type": "string" },
+        "targetUrl": { "type": "string" },
+        "rewardPoints": { "type": "integer" },
+        "targetCount": { "type": "integer" },
+        "currentCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED", "COMPLETED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerName", "platform", "taskType", "title", "targetUrl", "rewardPoints", "targetCount", "currentCount", "status", "createdAt", "updatedAt"]
+    },
+    "CompletedTaskRecord": {
+      "title": "CompletedTaskRecord",
+      "description": "Immutable record preventing duplicate completion of the same public campaign by the same user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "campaignId": { "type": "string" },
+        "platform": { "type": "string" },
+        "taskType": { "type": "string" },
+        "rewardPoints": { "type": "integer" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "campaignId", "platform", "taskType", "rewardPoints", "completedAt"]
+    },
+    "ReferralCodeEntry": {
+      "title": "ReferralCodeEntry",
+      "description": "Lookup registry mapping a unique referral code to its owner UID.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "code": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "code", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPointsWallet" },
+      "description": "User points wallet and subscriber account protection settings document"
+    },
+    "/users/{userId}/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/GrowthCampaign" },
+      "description": "User-owned social media and YouTube growth campaigns"
+    },
+    "/users/{userId}/channels/{channelId}": {
+      "schema": { "$ref": "#/entities/SocialChannel" },
+      "description": "User-owned connected social media and YouTube channels"
+    },
+    "/users/{userId}/boost_logs/{logId}": {
+      "schema": { "$ref": "#/entities/BoostActionLog" },
+      "description": "User-owned history of boost actions, views, followers, likes, and points"
+    },
+    "/users/{userId}/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "User-owned support and account protection tickets"
+    },
+    "/users/{userId}/completed_tasks/{campaignId}": {
+      "schema": { "$ref": "#/entities/CompletedTaskRecord" },
+      "description": "Immutable per-user task completion records preventing duplicate point farming"
+    },
+    "/public_campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/PublicCampaign" },
+      "description": "Publicly discoverable user campaigns for real community exchange"
+    },
+    "/referral_codes/{code}": {
+      "schema": { "$ref": "#/entities/ReferralCodeEntry" },
+      "description": "Unique referral invite code directory"
+    }
+  }
+}

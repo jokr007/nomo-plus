@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">نمو بلس</string>
+    <string name="auth_welcome_title">استوديو نمو بلس لصناع المحتوى</string>
+    <string name="auth_welcome_subtitle">ضاعف مشاهداتك ومتابعيك على يوتيوب وتيك توك وإنستغرام وجميع منصات التواصل عبر حملات الترويج المتبادل وتحسين الخوارزميات</string>
+    <string name="sign_in_with_google">تسجيل الدخول عبر Google</string>
+    <string name="sign_out">تسجيل الخروج</string>
+    <string name="nav_dashboard">الرئيسية</string>
+    <string name="nav_campaigns">الحملات</string>
+    <string name="nav_exchange">كسب النقاط</string>
+    <string name="nav_channels">قنواتي</string>
+    <string name="nav_optimizer">محسّن النمو</string>
+    <string name="new_campaign">حملة تزويد جديدة</string>
+    <string name="add_channel">إضافة قناة أو حساب</string>
+    <string name="boost_now">تزويد فوري</string>
+    <string name="hero_banner_desc">شعار استوديو نمو بلس لتزويد المشاهدات والمتابعين</string>
+</resources>
