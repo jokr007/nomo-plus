@@ -28,6 +28,10 @@ class GrowthRepository(
         )
     )
 
+    private fun isLocalFallback(userId: String? = null): Boolean {
+        return auth.currentUser == null || userId == LocalStudioFallbackStore.LOCAL_STUDIO_USER_ID
+    }
+
     private fun requireUserId(): String {
         return auth.currentUser?.uid
             ?: throw IllegalStateException("يرجى تسجيل الدخول باستخدام حساب Google أولاً.")
@@ -36,6 +40,10 @@ class GrowthRepository(
     // Observe the user's Firestore points wallet & protection settings at /users/{userId}
     fun observeUserPointsWallet(userId: String): Flow<UserPointsWallet> = flow {
         require(userId.isNotBlank()) { "User ID must not be blank" }
+        if (isLocalFallback(userId)) {
+            emitAll(LocalStudioFallbackStore.observeWallet())
+            return@flow
+        }
         val path = "users/$userId"
         emitAll(
             db.collection("users").document(userId)
@@ -66,6 +74,9 @@ class GrowthRepository(
 
     // Ensure the user's points wallet document exists in Firestore with anti-bot protection flags
     suspend fun ensureUserPointsWalletInitialized(): Result<UserPointsWallet> {
+        if (isLocalFallback()) {
+            return Result.success(LocalStudioFallbackStore.getWallet())
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
         return try {
             val uid = requireUserId()
@@ -128,6 +139,14 @@ class GrowthRepository(
         rewardPoints: Long,
         bonusViewsGained: Long = 240L
     ): Result<Long> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.earnPointsByWatchingVideo(
+                platform = platform,
+                videoTitle = videoTitle,
+                rewardPoints = rewardPoints,
+                bonusViewsGained = bonusViewsGained
+            )
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
         return try {
             val uid = requireUserId()
@@ -203,6 +222,14 @@ class GrowthRepository(
         rewardPoints: Long,
         bonusFollowersGained: Long = 35L
     ): Result<Long> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.earnPointsByFollowingChannel(
+                platform = platform,
+                channelName = channelName,
+                rewardPoints = rewardPoints,
+                bonusFollowersGained = bonusFollowersGained
+            )
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
         return try {
             val uid = requireUserId()
@@ -278,6 +305,14 @@ class GrowthRepository(
         rewardPoints: Long,
         bonusViewsGained: Long = 180L
     ): Result<Long> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.earnPointsByLikingContent(
+                platform = platform,
+                contentTitle = contentTitle,
+                rewardPoints = rewardPoints,
+                bonusViewsGained = bonusViewsGained
+            )
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
         return try {
             val uid = requireUserId()
@@ -348,6 +383,9 @@ class GrowthRepository(
 
     // Complete Anti-Bot Human Verification Challenge and reward security bonus points
     suspend fun completeHumanAntiBotVerification(rewardPoints: Long = 120L): Result<Long> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.completeHumanAntiBotVerification(rewardPoints)
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
         return try {
             val uid = requireUserId()
@@ -423,6 +461,13 @@ class GrowthRepository(
         gradualDeliveryActive: Boolean,
         accountLockActive: Boolean
     ): Result<Unit> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.updateAccountProtectionSettings(
+                antiBotShieldActive = antiBotShieldActive,
+                gradualDeliveryActive = gradualDeliveryActive,
+                accountLockActive = accountLockActive
+            )
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
         return try {
             val uid = requireUserId()
@@ -473,6 +518,9 @@ class GrowthRepository(
         reasonTitle: String,
         platform: SocialPlatform
     ): Result<Long> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.spendPointsFromWallet(pointsToSpend)
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
         return try {
             val uid = requireUserId()
@@ -535,6 +583,10 @@ class GrowthRepository(
     // Observe Support Tickets at /users/{userId}/support_tickets
     fun observeSupportTickets(userId: String): Flow<List<SupportTicket>> = flow {
         require(userId.isNotBlank()) { "User ID must not be blank" }
+        if (isLocalFallback(userId)) {
+            emitAll(LocalStudioFallbackStore.observeSupportTickets())
+            return@flow
+        }
         val path = "users/$userId/support_tickets"
         emitAll(
             db.collection("users").document(userId).collection("support_tickets")
@@ -565,6 +617,14 @@ class GrowthRepository(
         message: String,
         contactInfo: String
     ): Result<Unit> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.submitSupportTicket(
+                category = category,
+                subject = subject,
+                message = message,
+                contactInfo = contactInfo
+            )
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/support_tickets"
         return try {
             val uid = requireUserId()
@@ -599,6 +659,9 @@ class GrowthRepository(
     }
 
     suspend fun deleteSupportTicket(ticketId: String): Result<Unit> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.deleteSupportTicket(ticketId)
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/support_tickets/$ticketId"
         return try {
             val uid = requireUserId()
@@ -618,6 +681,10 @@ class GrowthRepository(
 
     fun observeCampaigns(userId: String): Flow<List<GrowthCampaign>> = flow {
         require(userId.isNotBlank()) { "User ID must not be blank" }
+        if (isLocalFallback(userId)) {
+            emitAll(LocalStudioFallbackStore.observeCampaigns())
+            return@flow
+        }
         val path = "users/$userId/campaigns"
         emitAll(
             db.collection("users").document(userId).collection("campaigns")
@@ -644,6 +711,10 @@ class GrowthRepository(
 
     fun observeChannels(userId: String): Flow<List<SocialChannel>> = flow {
         require(userId.isNotBlank()) { "User ID must not be blank" }
+        if (isLocalFallback(userId)) {
+            emitAll(LocalStudioFallbackStore.observeChannels())
+            return@flow
+        }
         val path = "users/$userId/channels"
         emitAll(
             db.collection("users").document(userId).collection("channels")
@@ -670,6 +741,10 @@ class GrowthRepository(
 
     fun observeBoostLogs(userId: String): Flow<List<BoostActionLog>> = flow {
         require(userId.isNotBlank()) { "User ID must not be blank" }
+        if (isLocalFallback(userId)) {
+            emitAll(LocalStudioFallbackStore.observeBoostLogs())
+            return@flow
+        }
         val path = "users/$userId/boost_logs"
         emitAll(
             db.collection("users").document(userId).collection("boost_logs")
@@ -704,6 +779,18 @@ class GrowthRepository(
         initialPointsAllocated: Long,
         hashtags: String?
     ): Result<Unit> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.createCampaign(
+                platform = platform,
+                goalType = goalType,
+                title = title,
+                targetUrl = targetUrl,
+                category = category,
+                targetCount = targetCount,
+                initialPointsAllocated = initialPointsAllocated,
+                hashtags = hashtags
+            )
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/campaigns"
         return try {
             val uid = requireUserId()
@@ -796,6 +883,13 @@ class GrowthRepository(
         addedCount: Long,
         pointsAdded: Long
     ): Result<Unit> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.boostCampaignProgress(
+                campaign = campaign,
+                addedCount = addedCount,
+                pointsAdded = pointsAdded
+            )
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/campaigns/${campaign.id}"
         return try {
             val uid = requireUserId()
@@ -862,6 +956,9 @@ class GrowthRepository(
     }
 
     suspend fun toggleCampaignPause(campaign: GrowthCampaign): Result<Unit> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.toggleCampaignPause(campaign)
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/campaigns/${campaign.id}"
         return try {
             val uid = requireUserId()
@@ -898,6 +995,9 @@ class GrowthRepository(
     }
 
     suspend fun deleteCampaign(campaignId: String): Result<Unit> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.deleteCampaign(campaignId)
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/campaigns/$campaignId"
         return try {
             val uid = requireUserId()
@@ -925,6 +1025,18 @@ class GrowthRepository(
         niche: String,
         optimizationScore: Long = 82L
     ): Result<Unit> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.addChannel(
+                platform = platform,
+                channelName = channelName,
+                handleOrUrl = handleOrUrl,
+                followersCount = followersCount,
+                totalViewsCount = totalViewsCount,
+                targetFollowers = targetFollowers,
+                niche = niche,
+                optimizationScore = optimizationScore
+            )
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/channels"
         return try {
             val uid = requireUserId()
@@ -966,6 +1078,13 @@ class GrowthRepository(
         addedFollowers: Long,
         addedViews: Long
     ): Result<Unit> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.boostChannelMetrics(
+                channel = channel,
+                addedFollowers = addedFollowers,
+                addedViews = addedViews
+            )
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/channels/${channel.id}"
         return try {
             val uid = requireUserId()
@@ -1016,6 +1135,9 @@ class GrowthRepository(
     }
 
     suspend fun deleteChannel(channelId: String): Result<Unit> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.deleteChannel(channelId)
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/channels/$channelId"
         return try {
             val uid = requireUserId()
@@ -1034,6 +1156,9 @@ class GrowthRepository(
     }
 
     suspend fun seedStarterKit(): Result<Unit> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.seedStarterKit()
+        }
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/campaigns"
         return try {
             val uid = requireUserId()
@@ -1216,6 +1341,10 @@ class GrowthRepository(
 
     // Observe the shared Public Campaigns Exchange Pool (/public_campaigns) visible to all users
     fun observePublicCampaigns(): Flow<List<PublicCampaign>> = flow {
+        if (isLocalFallback()) {
+            emitAll(LocalStudioFallbackStore.observePublicCampaigns())
+            return@flow
+        }
         val path = "public_campaigns"
         emitAll(
             db.collection("public_campaigns")
@@ -1245,6 +1374,10 @@ class GrowthRepository(
     // Observe immutable completed task IDs (/users/{userId}/completed_tasks) to prevent duplicate point farming
     fun observeCompletedTaskIds(userId: String): Flow<Set<String>> = flow {
         require(userId.isNotBlank()) { "User ID must not be blank" }
+        if (isLocalFallback(userId)) {
+            emitAll(LocalStudioFallbackStore.observeCompletedTaskIds())
+            return@flow
+        }
         val path = "users/$userId/completed_tasks"
         emitAll(
             db.collection("users").document(userId).collection("completed_tasks")
@@ -1268,6 +1401,9 @@ class GrowthRepository(
 
     // Complete a real public campaign: enforces non-duplicate completion, increments public campaign by +1, and credits user's wallet
     suspend fun completePublicCampaignTask(campaign: PublicCampaign): Result<Long> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.completePublicCampaignTask(campaign)
+        }
         var docPath = "public_campaigns/${campaign.id}"
         return try {
             val uid = requireUserId()
@@ -1390,6 +1526,9 @@ class GrowthRepository(
 
     // Redeem a friend's referral code once for +300 bonus points
     suspend fun redeemReferralCode(rawCode: String): Result<Long> {
+        if (isLocalFallback()) {
+            return LocalStudioFallbackStore.redeemReferralCode(rawCode)
+        }
         var docPath = "referral_codes"
         return try {
             val uid = requireUserId()

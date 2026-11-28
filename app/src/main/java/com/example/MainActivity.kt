@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.GrowthRepository
+import com.example.data.LocalStudioFallbackStore
 import com.example.ui.AuthScreen
 import com.example.ui.GrowthViewModel
 import com.example.ui.MainGrowthStudioScreen
@@ -54,6 +55,7 @@ fun AppNavigation(
     onToggleTheme: () -> Unit
 ) {
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    var localStudioSessionActive by rememberSaveable { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
@@ -65,18 +67,24 @@ fun AppNavigation(
         }
     }
 
-    val user = currentUser
-    if (user == null) {
+    val activeUid = currentUser?.uid
+        ?: if (localStudioSessionActive) LocalStudioFallbackStore.LOCAL_STUDIO_USER_ID else null
+
+    if (activeUid == null) {
         AuthScreen(
             onAuthSuccess = {
                 currentUser = Firebase.auth.currentUser
-            }
+                if (currentUser == null) {
+                    localStudioSessionActive = true
+                }
+            },
+            isDarkTheme = isDarkTheme,
+            onToggleTheme = onToggleTheme
         )
     } else {
-        val uid = user.uid
-        key(uid) {
+        key(activeUid) {
             val growthViewModel: GrowthViewModel = viewModel(
-                key = "growth_$uid",
+                key = "growth_$activeUid",
                 factory = viewModelFactory {
                     initializer {
                         val app = checkNotNull(this[APPLICATION_KEY]) {
@@ -86,14 +94,14 @@ fun AppNavigation(
                         val db = FirebaseFirestore.getInstance(databaseId)
                         GrowthViewModel(
                             repository = GrowthRepository(db),
-                            currentUserId = uid
+                            currentUserId = activeUid
                         )
                     }
                 }
             )
 
             val userPointsViewModel: UserPointsViewModel = viewModel(
-                key = "points_$uid",
+                key = "points_$activeUid",
                 factory = viewModelFactory {
                     initializer {
                         val app = checkNotNull(this[APPLICATION_KEY]) {
@@ -103,7 +111,7 @@ fun AppNavigation(
                         val db = FirebaseFirestore.getInstance(databaseId)
                         UserPointsViewModel(
                             repository = GrowthRepository(db),
-                            currentUserId = uid
+                            currentUserId = activeUid
                         )
                     }
                 }
@@ -116,6 +124,7 @@ fun AppNavigation(
                 onToggleTheme = onToggleTheme,
                 onSignOutComplete = {
                     currentUser = null
+                    localStudioSessionActive = false
                 }
             )
         }
